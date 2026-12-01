@@ -1,0 +1,6 @@
+﻿estacion,MAE persistencia,MAE mejor Fase 1 (sin memoria),modelo F1,MAE mejor SARIMAX,variante SARIMAX,MAE mejor Fase 3 (con memoria),modelo F3
+CIUDAD BOLIVAR,5.492,5.94605,Ridge C,5.72726,+ incendios 10km,5.69653,XGBoost A+
+KENNEDY,4.91376,4.57658,Ridge A,4.28387,+ incendios ciudad,4.58196,Ridge A+
+SAN CRISTOBAL,3.52266,3.02846,XGBoost A,3.27536,+ incendios 10km,3.06534,XGBoost C+
+TUNAL,4.4623,4.18144,Ridge A,4.45729,+ incendios ciudad,4.16933,Ridge A+
+USME,3.91358,4.21631,XGBoost C,4.21793,sin incendios,4.2217,Ridge A+

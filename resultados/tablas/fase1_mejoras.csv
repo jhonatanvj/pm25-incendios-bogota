@@ -1,0 +1,31 @@
+﻿estacion,modelo,vs,mejora_MAE,IC95_inf,IC95_sup,sig_favor,sig_contra
+CIUDAD BOLIVAR,Ridge,B vs A,0.1306,-0.14034,0.37119,False,False
+CIUDAD BOLIVAR,Ridge,C vs A,0.21152,0.02283,0.3948,True,False
+CIUDAD BOLIVAR,Random Forest,B vs A,0.02254,-0.08755,0.13805,False,False
+CIUDAD BOLIVAR,Random Forest,C vs A,0.03086,-0.06839,0.13245,False,False
+CIUDAD BOLIVAR,XGBoost,B vs A,-0.05703,-0.23752,0.109,False,False
+CIUDAD BOLIVAR,XGBoost,C vs A,0.01999,-0.09263,0.12713,False,False
+KENNEDY,Ridge,B vs A,-1.57971,-3.38688,-0.24483,False,True
+KENNEDY,Ridge,C vs A,-0.29843,-0.59618,-0.06652,False,True
+KENNEDY,Random Forest,B vs A,0.01205,-0.05409,0.07936,False,False
+KENNEDY,Random Forest,C vs A,0.00724,-0.05392,0.0674,False,False
+KENNEDY,XGBoost,B vs A,0.05283,-0.08899,0.19126,False,False
+KENNEDY,XGBoost,C vs A,0.15928,0.00353,0.29392,True,False
+SAN CRISTOBAL,Ridge,B vs A,-0.01569,-0.2154,0.15852,False,False
+SAN CRISTOBAL,Ridge,C vs A,-0.0423,-0.2853,0.1274,False,False
+SAN CRISTOBAL,Random Forest,B vs A,-0.01062,-0.09967,0.07477,False,False
+SAN CRISTOBAL,Random Forest,C vs A,0.00847,-0.08814,0.10627,False,False
+SAN CRISTOBAL,XGBoost,B vs A,-0.08386,-0.24263,0.07006,False,False
+SAN CRISTOBAL,XGBoost,C vs A,-0.03003,-0.20193,0.12247,False,False
+TUNAL,Ridge,B vs A,-0.299,-0.72271,-0.0075,False,True
+TUNAL,Ridge,C vs A,-0.30694,-0.82015,0.00223,False,False
+TUNAL,Random Forest,B vs A,-0.06741,-0.11608,-0.01859,False,True
+TUNAL,Random Forest,C vs A,-0.03508,-0.08336,0.0129,False,False
+TUNAL,XGBoost,B vs A,-0.09154,-0.19448,0.01487,False,False
+TUNAL,XGBoost,C vs A,-0.07184,-0.17006,0.03131,False,False
+USME,Ridge,B vs A,-0.17617,-0.81007,0.25366,False,False
+USME,Ridge,C vs A,-0.0161,-0.19553,0.16019,False,False
+USME,Random Forest,B vs A,-0.07613,-0.20692,0.0552,False,False
+USME,Random Forest,C vs A,0.01492,-0.06556,0.09393,False,False
+USME,XGBoost,B vs A,-0.02389,-0.18498,0.1334,False,False
+USME,XGBoost,C vs A,0.08285,-0.03821,0.1992,False,False

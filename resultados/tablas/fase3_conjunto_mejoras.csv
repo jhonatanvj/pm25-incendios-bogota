@@ -1,0 +1,10 @@
+﻿modelo,vs,mejora_MAE,IC95_inf,IC95_sup
+Ridge,B+ vs A+,-0.01221,-0.06208,0.03732
+Ridge,C+ vs A+,-0.01248,-0.06402,0.03376
+Ridge,B+C+ vs A+,-0.01036,-0.08276,0.05331
+Random Forest,B+ vs A+,0.01866,-0.00724,0.04385
+Random Forest,C+ vs A+,-0.00587,-0.05318,0.03651
+Random Forest,B+C+ vs A+,0.01324,-0.02376,0.04995
+XGBoost,B+ vs A+,-0.05769,-0.14353,0.02653
+XGBoost,C+ vs A+,-0.0314,-0.09762,0.03434
+XGBoost,B+C+ vs A+,-0.05506,-0.14384,0.02926

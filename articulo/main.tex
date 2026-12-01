@@ -1,0 +1,307 @@
+% ============================================================================
+%  Artículo IEEE (formato conferencia) — PM2.5 e incendios forestales en Bogotá
+%  Compilar:  tectonic main.tex      (o pdflatex/xelatex en Overleaf)
+% ============================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+                              ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \usepackage{unicode-math}
+  \setmathfont{texgyretermes-math.otf}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{newtxtext,newtxmath}
+\fi
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}                          % iguala las columnas de la última página
+\renewcommand\IEEEkeywordsname{Palabras clave}
+
+\newcommand{\pmd}{PM\textsubscript{2.5}}
+\newcommand{\ugm}{\,µg/m\textsuperscript{3}}
+\newcommand{\dec}[1]{#1}   % los decimales se escriben con coma en el texto
+\graphicspath{{figuras/}}
+
+\begin{document}
+
+\title{Efecto rezagado de los incendios forestales sobre el \pmd{} en el sur de Bogotá: de modelos tabulares a series de tiempo}
+
+\author{
+\IEEEauthorblockN{Jhonatan David Vergara Jiménez}
+\IEEEauthorblockA{\textit{Facultad de Ingeniería} \\
+\textit{Universidad Distrital Francisco José de Caldas}\\
+Bogotá, Colombia \\
+\texttt{jdvergaraj@udistrital.edu.co}}
+\and
+\IEEEauthorblockN{Samuel Alberto Leal Saenz}
+\IEEEauthorblockA{\textit{Facultad de Ingeniería} \\
+\textit{Universidad Distrital Francisco José de Caldas}\\
+Bogotá, Colombia \\
+\texttt{saleals@udistrital.edu.co}}
+}
+
+\maketitle
+
+% ----------------------------------------------------------------------------
+\begin{abstract}
+Se evaluó si la información de incendios forestales mejora la estimación del material particulado fino (\pmd) diario en cinco estaciones de la Red de Monitoreo de Calidad del Aire de Bogotá (RMCAB) ubicadas en el sur de la ciudad, entre 2022 y 2024. Se integró un panel de 5\,480 observaciones estación-día con meteorología y 77 registros georreferenciados de incendios del Cuerpo Oficial de Bomberos (UAECOB), y se compararon tres familias de modelos: regresión Ridge, Random Forest y XGBoost sin memoria temporal; SARIMAX$(1,0,1)\times(1,0,1)_7$ con rezagos distribuidos de los incendios, y los mismos algoritmos de aprendizaje automático con rezagos autorregresivos. Un estudio de eventos con banda placebo muestra que el \pmd{} no cambia el día del incendio, pero aumenta entre 1,2 y 1,5\ugm{} sobre lo esperado para el mes entre uno y cuatro días después. En SARIMAX, los coeficientes de los rezagos $t-1$ a $t-3$ son positivos en las cinco estaciones; el efecto conjunto es significativo tras la corrección de Holm en San Cristóbal y marginal en Kennedy, resiste un placebo con incendios futuros y la exclusión del episodio de humo regional de enero–febrero de 2024. Sin embargo, ninguna representación de los incendios redujo de forma significativa el error de predicción fuera de muestra en 2024; el mejor modelo (XGBoost conjunto con memoria) alcanzó un MAE de 4,15\ugm{} y $R^2=0{,}68$ sin variables de incendios. Se concluye que el efecto de los incendios locales es real, rezagado y modesto: es detectable con modelos de series de tiempo, pero su baja frecuencia (5,8\,\% de los días) impide que aporte capacidad predictiva diaria.
+\end{abstract}
+
+\begin{IEEEkeywords}
+calidad del aire, incendios forestales, PM2.5, SARIMAX, XGBoost, rezagos distribuidos, estudio de eventos, Bogotá
+\end{IEEEkeywords}
+
+% ----------------------------------------------------------------------------
+\section{Introducción}
+
+El material particulado fino (\pmd) es uno de los contaminantes con mayor efecto sobre la salud, porque penetra hasta las vías respiratorias profundas. En Bogotá, su concentración se monitorea con la Red de Monitoreo de Calidad del Aire de Bogotá (RMCAB), y la Secretaría Distrital de Ambiente (SDA) reconoce la quema de biomasa como una de sus fuentes~\cite{sda_pm25}. La relación ha sido visible en episodios recientes: en enero de 2024 la SDA asoció el deterioro de la calidad del aire con incendios locales y regionales y con condiciones meteorológicas desfavorables para la dispersión~\cite{bogota_ene2024,res278}, y en septiembre de 2024 informó del transporte de humo desde la Amazonía y el valle del Magdalena~\cite{bogota_sep2024}.
+
+Cuantificar esa relación no es trivial. El \pmd{} urbano depende sobre todo del tráfico, la industria y la meteorología, y los incendios registrados dentro del Distrito son pocos y pequeños. Una comparación directa entre días con y sin incendio confunde el efecto del humo con la estacionalidad, porque ambos se concentran en la temporada seca.
+
+Este trabajo pregunta \emph{en qué medida la información de incendios forestales, junto con variables meteorológicas y temporales, mejora la estimación del \pmd{} diario en el sur de Bogotá}. Su desarrollo tuvo dos etapas. Primero se plantearon modelos tabulares de aprendizaje automático (escenarios A, B y C), en los que las variables de incendio casi no aportaron. Después se reformuló el problema como series de tiempo, con la hipótesis de que el efecto del humo es rezagado y queda oculto por la fuerte inercia del contaminante.
+
+Las contribuciones son: 1) un conjunto de datos reproducible que integra la RMCAB con los polígonos de incendios de la UAECOB, con variables administrativas y espaciales (distancia, radio y viento a favor); 2) un estudio de eventos con banda placebo que separa el efecto del incendio de la estacionalidad; 3) la estimación del efecto con SARIMAX y rezagos distribuidos, con prueba conjunta, corrección por pruebas múltiples y dos pruebas de robustez, y 4) una comparación de capacidad predictiva entre modelos con y sin memoria temporal, que distingue entre \emph{detectar} un efecto y \emph{predecir} mejor con él.
+
+% ----------------------------------------------------------------------------
+\section{Trabajos relacionados}
+
+El aprendizaje automático se ha usado ampliamente para estimar \pmd{} en presencia de humo de incendios. Yu \emph{et al.}~\cite{yu2023} propusieron un \emph{SpatioTemporal Transformer} para predecir \pmd{} horario en 19 estaciones de Los Ángeles y capturar los aumentos abruptos de los episodios de humo. Li \emph{et al.}~\cite{li2020} integraron datos satelitales, meteorología y modelos de dispersión de humo en un ensamble de aprendizaje profundo para California ($R^2=0{,}87$). Zhou \emph{et al.}~\cite{zhou2021} mostraron que en Nueva York los días afectados por humo transportado presentan concentraciones mayores y que las variables de transporte vertical mejoran los modelos. Wang \emph{et al.}~\cite{wang2026} compararon Random Forest, XGBoost y LSTM en Edmonton y obtuvieron el mejor desempeño con XGBoost ($R^2=0{,}86$). Las revisiones recientes destacan el predominio de los ensambles de árboles y la baja reproducibilidad de muchos estudios~\cite{andrianarivony2024,review2026}.
+
+Estos trabajos se ubican en regiones con incendios de gran escala y redes de monitoreo densas. En Bogotá los incendios registrados son pequeños (mediana menor a 2\,ha) y la mayor parte del humo de los episodios críticos es regional. En ese contexto, la pregunta relevante no es si los incendios contaminan, sino cuánto aporta su información frente a la meteorología y la inercia del contaminante. Para responderla se combinan herramientas de la epidemiología ambiental, como los modelos de rezagos distribuidos~\cite{gasparrini2010}, con los modelos SARIMAX~\cite{box2015} y los algoritmos de árboles~\cite{breiman2001,chen2016}.
+
+% ----------------------------------------------------------------------------
+\section{Área de estudio y datos}
+
+\subsection{Calidad del aire y meteorología}
+Se usaron los promedios diarios de cinco estaciones de la RMCAB en el sur y suroccidente de Bogotá: Ciudad Bolívar, Kennedy, San Cristóbal, Tunal y Usme (Fig.~\ref{fig:mapa}), entre el 1 de enero de 2022 y el 31 de diciembre de 2024. Cada estación mide un subconjunto distinto de variables meteorológicas: temperatura, velocidad y dirección del viento, precipitación, humedad relativa, presión y radiación solar. Kennedy, por ejemplo, solo registra precipitación, humedad y radiación. Se anularon los valores centinela ($-9999$), los físicamente imposibles y las rachas de cinco o más días con la misma dirección de viento (sensor bloqueado). Los archivos de San Cristóbal etiquetados como 2022 y 2023 estaban intercambiados; tras corregirlos, esa estación carece de \pmd{} para casi todo 2022. La Tabla~\ref{tab:estaciones} resume la variable objetivo.
+
+\begin{table}[!t]
+\caption{\pmd{} diario por estación, 2022–2024}
+\label{tab:estaciones}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Estación & Días & Media & P95 & Días & ACF & Días inc. \\
+ & válidos & (µg/m\textsuperscript{3}) & & $>$37 & lag 1 & $\le$10 km \\
+\midrule
+Ciudad Bolívar & 1\,039 & 18,2 & 35,6 & 39 & 0,65 & 55 \\
+Kennedy        &   975 & 20,8 & 36,8 & 43 & 0,70 & 36 \\
+San Cristóbal  &   668 & 12,0 & 28,3 &  1 & 0,80 & 49 \\
+Tunal          & 1\,019 & 18,5 & 33,8 & 25 & 0,71 & 54 \\
+Usme           & 1\,004 & 13,0 & 28,5 &  6 & 0,69 & 47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Incendios forestales}
+El registro de áreas afectadas de la UAECOB (2009–2025) contiene los polígonos de cada evento con su fecha, localidad, tipo y área. Se calculó el centroide de cada polígono, ponderado por área, y se transformó de la proyección MAGNA Ciudad Bogotá a coordenadas geográficas. Entre 2022 y 2024 hay 77 registros (45 incendios forestales, 23 quemas, 8 conatos y 1 sin tipo) en 64 días distintos, es decir, el 5,8\,\% de los días. La mayoría afecta menos de 2\,ha. Los eventos mayores fueron El Mochuelo (Ciudad Bolívar, 48,2\,ha) y Siberia (Chapinero, 35,9\,ha), ambos el 24 de enero de 2024, en pleno episodio de humo regional (Fig.~\ref{fig:serie}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_mapa.pdf}
+\caption{Incendios UAECOB de 2022–2024 (centroides) y estaciones RMCAB analizadas, con un radio de 10\,km alrededor de cada estación.}
+\label{fig:mapa}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig2_serie.pdf}
+\caption{\pmd{} diario promedio de las cinco estaciones y días con incendio en Bogotá. La franja gris marca el episodio de humo regional de enero–febrero de 2024.}
+\label{fig:serie}
+\end{figure*}
+
+\subsection{Integración}
+Se construyó un panel estación-día completo de $5 \times 1\,096 = 5\,480$ filas, en el que los días sin dato quedan como faltantes, para que todos los rezagos correspondan a días calendario. Las variables de incendios se calcularon con el día actual y los anteriores, de modo que ninguna usa información futura. Hay tres familias:
+\begin{itemize}
+\item \emph{Administrativa por localidad} (\texttt{inc\_loc}): incendios en la localidad de la estación (Tunal se asignó a Tunjuelito).
+\item \emph{Administrativa por ciudad} (\texttt{inc\_ciu}): incendios en todo el Distrito.
+\item \emph{Espacial} (\texttt{esp}): con la distancia haversine $d$ entre estación e incendio, conteos a 5, 10 y 20\,km, área quemada a $\le$10\,km, distancia mínima, proximidad $\sum 1/(1+d)^2$ y un índice de viento a favor $\sum (1+d)^{-2}\max\{0,\cos(\theta_v-\theta_i)\}$, donde $\theta_v$ es la dirección media diaria del viento y $\theta_i$ el rumbo de la estación al incendio.
+\end{itemize}
+Para cada familia se incluyeron conteos, áreas, indicadores y acumulados de 3, 5 y 7 días.
+
+% ----------------------------------------------------------------------------
+\section{Metodología}
+
+\subsection{Diagnóstico temporal y estudio de eventos}
+La estacionariedad se evaluó con la prueba de Dickey–Fuller aumentada (ADF)~\cite{dickey1979} y la memoria de la serie con las funciones ACF y PACF. Para aislar el efecto de los incendios de la estacionalidad se definió la anomalía $a_{s,t} = y_{s,t} - \bar{y}_{s,m(t)}$, donde $\bar{y}_{s,m}$ es la media de la estación $s$ en el mes calendario $m$. Para cada evento $(s,t_0)$ se promedió $a_{s,t_0+k}$ con $k\in[-7,7]$. La banda placebo se obtuvo repitiendo el cálculo 500 veces con fechas al azar del mismo mes que cada evento real: si la curva real sale de la banda, la diferencia no se explica por la época del año.
+
+\subsection{Fase 1: modelos tabulares sin memoria}
+Siguiendo el diseño de la propuesta, se definieron tres escenarios: \textbf{A}, con el \pmd{} del día anterior, la meteorología disponible y el calendario (mes en forma cíclica, día de la semana y temporada); \textbf{B}, igual a A más las variables administrativas de incendios, y \textbf{C}, igual a A más las variables espaciales. Cada escenario se ajustó con Ridge, Random Forest~\cite{breiman2001} y XGBoost~\cite{chen2016} usando scikit-learn~\cite{pedregosa2011}.
+
+\subsection{Fase 2: SARIMAX con rezagos distribuidos}
+Para cada estación se ajustó una regresión con errores SARMA:
+\begin{equation}
+y_t = c + \boldsymbol{\gamma}^\top \mathbf{m}_t + \sum_{k=0}^{3}\beta_k\, x_{t-k} + u_t,
+\label{eq:sarimax}
+\end{equation}
+\begin{equation}
+(1-\phi B)(1-\Phi B^7)\,u_t = (1+\theta B)(1+\Theta B^7)\,\varepsilon_t,
+\end{equation}
+donde $\mathbf{m}_t$ es la meteorología estandarizada, $x_t=\log(1+\text{área quemada en ha})$ y $B$ es el operador de rezago. El orden $(1,0,1)\times(1,0,1)_7$ sigue a la ACF y la PACF. Los faltantes de $y_t$ no se imputan, porque el filtro de Kalman de statsmodels~\cite{seabold2010} los maneja directamente. Se probaron tres medidas de $x_t$: área quemada en toda la ciudad, en la localidad y a $\le$10\,km.
+
+\textbf{Inferencia.} Se usó el periodo completo. La hipótesis nula $H_0:\beta_0=\dots=\beta_3=0$ se evaluó con una prueba de Wald conjunta, cuyos $p$ se ajustaron entre las cinco estaciones con el método de Holm~\cite{holm1979}. El efecto acumulado de un incendio de 10\,ha es $\log(11)\sum_k\beta_k$, con su intervalo de confianza obtenido por el método delta.
+
+\textbf{Robustez.} Se hicieron dos pruebas: 1) un \emph{placebo} que añade al modelo los incendios futuros ($x_{t+1},x_{t+2},x_{t+3}$), que no pueden afectar el \pmd{} de hoy, y 2) la exclusión del episodio de humo regional del 1 de enero al 29 de febrero de 2024, cuyos valores de $y_t$ se tratan como faltantes.
+
+\subsection{Fase 3: modelos con memoria y panel dinámico}
+Los escenarios de la Fase 1 se repitieron con estructura temporal. \textbf{A\textsuperscript{+}} incluye el \pmd{} en $t-1$, $t-2$, $t-3$ y $t-7$, las medias móviles de 3 y 7 días, la meteorología y el calendario. \textbf{B\textsuperscript{+}} añade $\log(1+\text{ha})$ de ciudad y localidad en $t,\dots,t-3$ y su acumulado de 7 días. \textbf{C\textsuperscript{+}} añade lo mismo para el área a $\le$10\,km, más la proximidad acumulada y el viento a favor. Además de los modelos por estación se entrenó un modelo conjunto con las cinco estaciones (variables indicadoras de estación y meteorología común) y se estimó un panel dinámico por MCO con efectos fijos de estación, mes y día de la semana, rezagos de \pmd{} ($t-1$, $t-2$, $t-7$) y rezagos de incendios, con errores agrupados por semana. La importancia de las variables del modelo conjunto se analizó con valores SHAP~\cite{lundberg2017}.
+
+\subsection{Evaluación}
+Todos los modelos se entrenaron con 2022–2023 y se evaluaron en 2024. En SARIMAX, los parámetros estimados en entrenamiento se fijan y se predice a un paso, igual que con la referencia de persistencia ($\hat{y}_t=y_{t-1}$). Todos los modelos se comparan sobre los mismos días, los que tienen \pmd{} observado hoy y ayer. Se reportan MAE, RMSE y $R^2$. La mejora de MAE respecto al escenario base se acompaña de un intervalo de confianza del 95\,\% obtenido por \emph{bootstrap} de bloques de 7 días~\cite{kunsch1989}, que respeta la autocorrelación de los errores.
+
+% ----------------------------------------------------------------------------
+\section{Resultados}
+
+\subsection{Diagnóstico temporal}
+La prueba ADF rechaza la raíz unitaria en Ciudad Bolívar ($-4{,}62$; $p<0{,}001$), Kennedy ($-3{,}96$; $p=0{,}002$), Tunal ($-3{,}16$; $p=0{,}023$) y Usme ($-4{,}41$; $p<0{,}001$). En San Cristóbal no la rechaza ($p=0{,}20$), lo que se atribuye a su serie más corta. La autocorrelación es de 0,65 a 0,80 a un día y de 0,32 a 0,46 a siete días (Tabla~\ref{tab:estaciones}), lo que indica una inercia fuerte y un ciclo semanal.
+
+El estudio de eventos (Fig.~\ref{fig:eventos}) muestra que la anomalía del día del incendio y de los días previos está dentro de la banda placebo. Entre los días $+1$ y $+4$ supera la banda: con incendios a $\le$10\,km llega a $+1{,}23$ a $+1{,}31$\ugm{}, y con cualquier incendio de la ciudad, a $+1{,}18$ a $+1{,}48$\ugm{} hasta el día $+5$. Al día $+6$ vuelve a valores negativos. Con incendios de la ciudad, un día previo ($-5$) también supera la banda; con 15 días evaluados cabe esperar algún cruce aislado por azar, mientras que los cuatro o cinco días consecutivos posteriores al incendio no se explican así.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig3_eventos.pdf}
+\caption{Estudio de eventos: anomalía media de \pmd{} (respecto a la media de la estación en ese mes) alrededor de los días con incendio. La banda gris es el intervalo del 95\,\% de 500 réplicas con fechas al azar del mismo mes. Los puntos rellenos quedan fuera de la banda.}
+\label{fig:eventos}
+\end{figure*}
+
+\subsection{Fase 1: modelos tabulares}
+Sin memoria temporal, agregar incendios no mejora la predicción de 2024. De los 15 casos (cinco estaciones por tres algoritmos), el escenario B reduce el MAE en 4 casos, ninguno significativo, y lo empeora significativamente en 3; la variación media del MAE es de $-0{,}15$\ugm. El escenario C lo reduce en 8 casos, 2 de forma significativa, y lo empeora significativamente en 1, con una variación media de $-0{,}02$\ugm. Además, el mejor modelo tabular no supera a la persistencia en Ciudad Bolívar ni en Usme (Tabla~\ref{tab:prediccion}).
+
+\subsection{Fase 2: efecto de los incendios en SARIMAX}
+La Fig.~\ref{fig:coef} muestra los coeficientes por rezago con el área quemada en toda la ciudad. El coeficiente del mismo día es cercano a cero en todas las estaciones, y los de $t-1$, $t-2$ y $t-3$ son positivos en las cinco, entre $+0{,}4$ y $+1{,}8$\ugm{} por unidad de $\log(1+\text{ha})$. La Tabla~\ref{tab:efectos} resume la inferencia. Tras la corrección de Holm, el efecto es significativo en San Cristóbal (7,4\ugm{} acumulados por cada 10\,ha; $p_{\text{Holm}}=0{,}008$) y marginal en Kennedy (11,4\ugm; $p=0{,}015$; $p_{\text{Holm}}=0{,}061$). Con la medida a $\le$10\,km, Usme alcanza $p=0{,}015$ ($p_{\text{Holm}}=0{,}076$). En Ciudad Bolívar y Tunal el signo y la magnitud son similares (7 a 11\ugm), pero los intervalos incluyen el cero. La medida por localidad resultó inestable, con muy pocos eventos por estación (5 a 18).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig4_coeficientes.pdf}
+\caption{Coeficientes $\beta_k$ de SARIMAX (Ec.~\ref{eq:sarimax}) por rezago del área quemada en la ciudad, con intervalos del 95\,\%.}
+\label{fig:coef}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Efecto acumulado ($t$ a $t-3$) de un incendio de 10\,ha sobre el \pmd{} (µg/m\textsuperscript{3}) estimado con SARIMAX, 2022–2024}
+\label{tab:efectos}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{llrcrrrr}
+\toprule
+Estación & Medida & Efecto & IC 95\,\% & $p$ & $p_\text{Holm}$ & $p_\text{fut}$ & $p_\text{excl}$ \\
+\midrule
+\multirow{2}{*}{C. Bolívar} & ciudad & 10,4 & [$-$2,1; 22,9] & 0,120 & 0,361 & 0,57 & 0,28 \\
+ & 10 km & 11,2 & [$-$3,9; 26,3] & 0,060 & 0,240 & 0,81 & 0,25 \\
+\multirow{2}{*}{Kennedy} & ciudad & 11,4 & [2,2; 20,6] & 0,015 & 0,061 & 0,51 & 0,024 \\
+ & 10 km & 2,8 & [$-$14,8; 20,4] & 0,317 & 0,634 & 0,69 & 0,12 \\
+\multirow{2}{*}{S. Cristóbal} & ciudad & 7,4 & [0,2; 14,5] & 0,002 & 0,008 & 0,95 & 0,019 \\
+ & 10 km & 8,3 & [$-$1,1; 17,8] & 0,111 & 0,332 & 0,94 & 0,35 \\
+\multirow{2}{*}{Tunal} & ciudad & 7,1 & [$-$2,5; 16,8] & 0,407 & 0,677 & 0,81 & 0,56 \\
+ & 10 km & 6,5 & [$-$4,9; 17,8] & 0,391 & 0,634 & 0,73 & 0,16 \\
+\multirow{2}{*}{Usme} & ciudad & 6,6 & [$-$1,5; 14,7] & 0,338 & 0,677 & 0,21 & 0,12 \\
+ & 10 km & 9,1 & [$-$1,6; 19,7] & 0,015 & 0,076 & 0,38 & 0,002 \\
+\bottomrule
+\multicolumn{8}{p{0.95\columnwidth}}{\scriptsize $p$: Wald conjunto de $\beta_0..\beta_3$. $p_\text{fut}$: Wald de los incendios futuros (placebo). $p_\text{excl}$: Wald de los rezagos sin el episodio de ene–feb 2024.}
+\end{tabular}
+\end{table}
+
+\textbf{Robustez.} En ningún caso los incendios futuros resultan significativos ($p_\text{fut}\ge 0{,}21$), y al incluirlos los rezagos conservan su efecto en Kennedy ($p=0{,}004$) y San Cristóbal ($p=0{,}002$). En Usme, con la medida a $\le$10\,km, el efecto se debilita en el modelo con placebo ($p=0{,}25$). Al excluir el episodio regional de 2024, los efectos de Kennedy ($p=0{,}024$), San Cristóbal ($p=0{,}019$) y Usme a $\le$10\,km ($p=0{,}002$) se mantienen, con efectos de 5,6 a 13,7\ugm{} por cada 10\,ha, así que el resultado no depende del evento de enero de 2024.
+
+\subsection{Capacidad predictiva}
+La Tabla~\ref{tab:prediccion} compara el MAE de 2024. SARIMAX supera a la persistencia en Kennedy ($R^2$ de 0,63 frente a 0,50) y en San Cristóbal (0,75 frente a 0,67). Sin embargo, incluir los incendios no mejora significativamente el MAE en ninguna estación: todas las diferencias son menores de 0,2\ugm, y en dos casos (Kennedy con la medida a $\le$10\,km y Usme con la de ciudad) el error aumenta de forma significativa. Los modelos con memoria de la Fase 3 tampoco mejoran con los incendios: B\textsuperscript{+} y C\textsuperscript{+} reducen el MAE en 8 de 15 casos cada uno, con efectos medios de $-0{,}05$ y $0{,}00$\ugm.
+
+\begin{table}[!t]
+\caption{MAE en el conjunto de prueba 2024 (µg/m\textsuperscript{3})}
+\label{tab:prediccion}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrr}
+\toprule
+ & Persis- & Mejor & SARIMAX & SARIMAX & Mejor \\
+Estación & tencia & Fase 1 & sin inc. & + inc.\textsuperscript{a} & Fase 3 \\
+\midrule
+Ciudad Bolívar & \textbf{5,49} & 5,95 & 5,74 & 5,73 & 5,70 \\
+Kennedy        & 4,91 & 4,58 & 4,30 & \textbf{4,28} & 4,58 \\
+San Cristóbal  & 3,52 & \textbf{3,03} & 3,28 & 3,28 & 3,07 \\
+Tunal          & 4,46 & 4,18 & 4,49 & 4,46 & \textbf{4,17} \\
+Usme           & \textbf{3,91} & 4,22 & 4,22 & 4,30 & 4,22 \\
+\midrule
+\multicolumn{6}{l}{\emph{Modelo conjunto (5 estaciones, XGBoost con memoria)}} \\
+\multicolumn{6}{l}{Persistencia 4,48 ($R^2$ 0,60) \quad A\textsuperscript{+} \textbf{4,15} ($R^2$ 0,68) \quad B\textsuperscript{+} 4,21 \quad C\textsuperscript{+} 4,18} \\
+\bottomrule
+\multicolumn{6}{p{0.95\columnwidth}}{\scriptsize \textsuperscript{a}Mejor medida de incendios (ciudad o $\le$10\,km) por estación. En negrita, el menor MAE de cada fila.}
+\end{tabular}
+\end{table}
+
+En el modelo conjunto, el mejor resultado global lo obtiene XGBoost A\textsuperscript{+} (MAE 4,15\ugm, RMSE 5,44\ugm, $R^2=0{,}68$). Agregarle incendios cambia el MAE entre $-0{,}06$ y $+0{,}02$\ugm, y todos los intervalos de confianza incluyen el cero. Las variables de incendios reúnen el 7,4\,\% de la importancia SHAP. El panel dinámico conjunto estima un efecto acumulado de corto plazo de 4,5\ugm{} por cada 10\,ha (IC 95\,\%: $-1{,}5$ a $10{,}4$; $p=0{,}14$), que, propagado por la inercia, equivale a 10,7\ugm{} a largo plazo. Tiene el mismo signo que SARIMAX, pero es menos preciso.
+
+\subsection{Episodios y mecanismo}
+En los días de 2024 con \pmd{} por encima del percentil 90 (30\ugm), todos los modelos de aprendizaje automático son peores que la persistencia (MAE de 7,9 a 8,1 frente a 6,3\ugm), porque suavizan los picos, y las variables de incendios no corrigen este sesgo. El marcador de quema de biomasa (BBP), disponible en Kennedy, San Cristóbal y Tunal, no aumenta después de los incendios cercanos: sus anomalías son mayores \emph{antes} y el mismo día del evento (Fig.~\ref{fig:bbp}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig5_bbp.pdf}
+\caption{Anomalía del porcentaje de quema de biomasa (BBP) alrededor de incendios a $\le$10\,km, en Kennedy, San Cristóbal y Tunal.}
+\label{fig:bbp}
+\end{figure}
+
+% ----------------------------------------------------------------------------
+\section{Discusión}
+
+Los resultados confirman la hipótesis del rezago. Los incendios no se reflejan el mismo día, sino entre uno y cuatro días después, lo que concuerda con el tiempo que tarda el humo en elevarse, transportarse e integrarse a la capa de mezcla del valle. La coherencia entre métodos refuerza este hallazgo: el estudio de eventos no paramétrico, SARIMAX por estación y el panel conjunto apuntan en la misma dirección, y el efecto supera un placebo temporal que descarta que sea un artefacto de la estacionalidad semanal o mensual.
+
+La magnitud es modesta. Un incendio típico de 1\,ha se asocia con unos 2–3\ugm{} acumulados en cuatro días, y uno de 10\,ha con unos 7–11\ugm. Esto explica la diferencia entre inferencia y predicción: con 64 días de incendio en tres años y errores diarios de 3 a 6\ugm, una señal de este tamaño es estadísticamente detectable al usar toda la serie, pero apenas modifica el error medio de un año de prueba. Por eso el paso a series de tiempo fue valioso para \emph{revelar} el efecto, no para obtener un pronosticador más preciso. A diferencia de Edmonton~\cite{wang2026} o California~\cite{li2020}, donde el humo de grandes incendios domina los episodios, en Bogotá los incendios registrados por la UAECOB son una fuente secundaria frente al tráfico, la meteorología y el transporte regional.
+
+La atribución exige cautela. El BBP elevado antes de los incendios locales indica que estos ocurren en días que ya tienen más humo de biomasa, por condiciones secas y quemas regionales. Este fondo común es un confusor plausible que los datos locales no permiten controlar del todo. El hecho de que el efecto se mantenga al excluir el principal episodio regional atenúa esta preocupación, pero no la elimina.
+
+\textbf{Limitaciones.} 1) Los datos tienen poca potencia: 77 registros, la mayoría de menos de 2\,ha. 2) El registro solo cubre el Distrito, sin focos regionales. 3) La meteorología es diaria y desigual entre estaciones, y no incluye la altura de la capa de mezcla. 4) San Cristóbal carece de datos de 2022.
+
+% ----------------------------------------------------------------------------
+\section{Conclusiones}
+
+Los incendios forestales registrados en Bogotá tienen un efecto real pero modesto y rezagado sobre el \pmd{} del sur de la ciudad: entre uno y cuatro días después del evento el contaminante aumenta en promedio de 1,2 a 1,5\ugm{} sobre lo esperado para el mes, y del orden de 7 a 11\ugm{} acumulados por cada incendio de 10\,ha. El efecto es estadísticamente significativo en San Cristóbal, marginal en Kennedy y Usme, y robusto a un placebo temporal y a la exclusión del episodio regional de 2024. Sin embargo, incluir información de incendios no mejora la predicción diaria fuera de muestra en ninguna de las formulaciones evaluadas. El mejor desempeño ($R^2=0{,}68$) proviene de modelar la inercia del contaminante, no de las variables de incendio.
+
+Para la gestión ambiental, esto sugiere que las alertas asociadas a incendios deberían considerar una ventana de 24 a 96\,h posterior al evento en lugar de una respuesta del mismo día. Como trabajo futuro se propone incorporar focos de calor satelitales (VIIRS, NASA FIRMS~\cite{schroeder2014}) con radio regional y ponderados por potencia radiativa, trayectorias de masas de aire, datos horarios y variables de capa límite de reanálisis, así como modelar directamente los episodios por encima del límite diario de 37\ugm~\cite{res2254}.
+
+% ----------------------------------------------------------------------------
+\section*{Disponibilidad de datos y código}
+El conjunto de datos integrado, el cuaderno de análisis completo y los scripts de figuras están disponibles con los autores, previa solicitud.
+
+% ----------------------------------------------------------------------------
+\balance
+\begin{thebibliography}{00}
+\bibitem{sda_pm25} Secretaría Distrital de Ambiente, ``PM 2,5 promedio anual. Bogotá D.C.,'' Datos Abiertos Bogotá. [En línea]. Disponible: \url{https://datosabiertos.bogota.gov.co/dataset/pm-25-promedio-anual-bogota-d-c}
+\bibitem{bogota_ene2024} Alcaldía Mayor de Bogotá, ``Recomendaciones para prevenir problemas de salud por calidad del aire,'' Bogota.gov.co, 22 ene. 2024.
+\bibitem{res278} Secretaría Distrital de Ambiente, ``Resolución 278 de 2024,'' Alcaldía Mayor de Bogotá, 25 ene. 2024.
+\bibitem{bogota_sep2024} Alcaldía Mayor de Bogotá, ``Incendios en Amazonía y Valle del río Magdalena afectan calidad de aire en Bogotá,'' Bogota.gov.co, 5 sep. 2024.
+\bibitem{yu2023} M. Yu, A. Masrur y C. Blaszczak-Boxe, ``Predicting hourly PM2.5 concentrations in wildfire-prone areas using a SpatioTemporal Transformer model,'' \emph{Sci. Total Environ.}, vol. 860, art. 160446, 2023.
+\bibitem{li2020} L. Li \emph{et al.}, ``Ensemble-based deep learning for estimating PM2.5 over California with multisource big data including wildfire smoke,'' \emph{Environ. Int.}, vol. 145, art. 106143, 2020.
+\bibitem{zhou2021} Y. Zhou \emph{et al.}, ``The impacts of transported wildfire smoke aerosols on surface air quality in New York State: A multi-year study using machine learning,'' \emph{Atmos. Environ.}, vol. 259, art. 118513, 2021.
+\bibitem{wang2026} Y. Wang, M. A. Delavar y J. Wang, ``Modelling daily fine particulate matter (PM2.5) and wildfire effects using machine learning and deep learning in a cold urban region,'' \emph{Atmos. Pollut. Res.}, vol. 17, no. 8, art. 103099, 2026.
+\bibitem{andrianarivony2024} H. S. Andrianarivony y M. A. Akhloufi, ``Machine learning and deep learning for wildfire spread prediction: A review,'' \emph{Fire}, vol. 7, no. 12, art. 482, 2024.
+\bibitem{review2026} ``Machine learning and deep learning for wildfire prediction: A systematic and bibliometric review of methods, data practices, and reproducibility (2020–2025),'' \emph{Fire}, vol. 9, no. 5, art. 204, 2026.
+\bibitem{gasparrini2010} A. Gasparrini, B. Armstrong y M. G. Kenward, ``Distributed lag non-linear models,'' \emph{Stat. Med.}, vol. 29, no. 21, pp. 2224--2234, 2010.
+\bibitem{box2015} G. E. P. Box, G. M. Jenkins, G. C. Reinsel y G. M. Ljung, \emph{Time Series Analysis: Forecasting and Control}, 5.\textsuperscript{a} ed. Hoboken, NJ, EE. UU.: Wiley, 2015.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{chen2016} T. Chen y C. Guestrin, ``XGBoost: A scalable tree boosting system,'' en \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discov. Data Min.}, 2016, pp. 785--794.
+\bibitem{pedregosa2011} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{seabold2010} S. Seabold y J. Perktold, ``Statsmodels: Econometric and statistical modeling with Python,'' en \emph{Proc. 9th Python Sci. Conf.}, 2010, pp. 92--96.
+\bibitem{dickey1979} D. A. Dickey y W. A. Fuller, ``Distribution of the estimators for autoregressive time series with a unit root,'' \emph{J. Amer. Statist. Assoc.}, vol. 74, no. 366, pp. 427--431, 1979.
+\bibitem{holm1979} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scand. J. Statist.}, vol. 6, no. 2, pp. 65--70, 1979.
+\bibitem{kunsch1989} H. R. Künsch, ``The jackknife and the bootstrap for general stationary observations,'' \emph{Ann. Statist.}, vol. 17, no. 3, pp. 1217--1241, 1989.
+\bibitem{lundberg2017} S. M. Lundberg y S.-I. Lee, ``A unified approach to interpreting model predictions,'' en \emph{Adv. Neural Inf. Process. Syst.}, vol. 30, 2017.
+\bibitem{schroeder2014} W. Schroeder, P. Oliva, L. Giglio e I. A. Csiszar, ``The New VIIRS 375 m active fire detection data product: Algorithm description and initial assessment,'' \emph{Remote Sens. Environ.}, vol. 143, pp. 85--96, 2014.
+\bibitem{res2254} Ministerio de Ambiente y Desarrollo Sostenible, ``Resolución 2254 de 2017, por la cual se adopta la norma de calidad del aire ambiente,'' Bogotá, Colombia, 2017.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,31 @@
+﻿estacion,modelo,vs,mejora_MAE,IC95_inf,IC95_sup,sig_favor,sig_contra
+CIUDAD BOLIVAR,Ridge,B+ vs A+,0.08899,-0.0742,0.23726,False,False
+CIUDAD BOLIVAR,Ridge,C+ vs A+,0.10159,-0.03969,0.2137,False,False
+CIUDAD BOLIVAR,Random Forest,B+ vs A+,-0.06751,-0.15374,0.01274,False,False
+CIUDAD BOLIVAR,Random Forest,C+ vs A+,0.02791,-0.03901,0.09139,False,False
+CIUDAD BOLIVAR,XGBoost,B+ vs A+,-0.2258,-0.38486,-0.07377,False,True
+CIUDAD BOLIVAR,XGBoost,C+ vs A+,-0.10432,-0.24595,0.03175,False,False
+KENNEDY,Ridge,B+ vs A+,-0.48322,-1.2749,0.00202,False,False
+KENNEDY,Ridge,C+ vs A+,-0.1949,-0.43559,-0.02212,False,True
+KENNEDY,Random Forest,B+ vs A+,0.0061,-0.04093,0.05118,False,False
+KENNEDY,Random Forest,C+ vs A+,0.04981,0.00321,0.09752,True,False
+KENNEDY,XGBoost,B+ vs A+,0.12088,-0.02255,0.25379,False,False
+KENNEDY,XGBoost,C+ vs A+,0.13679,-0.00608,0.26869,False,False
+SAN CRISTOBAL,Ridge,B+ vs A+,0.01824,-0.11768,0.1355,False,False
+SAN CRISTOBAL,Ridge,C+ vs A+,-0.02519,-0.14036,0.08342,False,False
+SAN CRISTOBAL,Random Forest,B+ vs A+,0.04129,-0.00738,0.09218,False,False
+SAN CRISTOBAL,Random Forest,C+ vs A+,0.0496,-0.00645,0.1066,False,False
+SAN CRISTOBAL,XGBoost,B+ vs A+,0.00125,-0.08185,0.08434,False,False
+SAN CRISTOBAL,XGBoost,C+ vs A+,0.00866,-0.07038,0.09404,False,False
+TUNAL,Ridge,B+ vs A+,-0.08296,-0.20808,0.02808,False,False
+TUNAL,Ridge,C+ vs A+,-0.02253,-0.10547,0.05331,False,False
+TUNAL,Random Forest,B+ vs A+,-0.03628,-0.06492,-0.00838,False,True
+TUNAL,Random Forest,C+ vs A+,0.00157,-0.02787,0.03032,False,False
+TUNAL,XGBoost,B+ vs A+,-0.0694,-0.16392,0.02037,False,False
+TUNAL,XGBoost,C+ vs A+,-0.00035,-0.09501,0.09159,False,False
+USME,Ridge,B+ vs A+,-0.04962,-0.13467,0.03894,False,False
+USME,Ridge,C+ vs A+,-0.0508,-0.19769,0.11195,False,False
+USME,Random Forest,B+ vs A+,0.01276,-0.02995,0.05858,False,False
+USME,Random Forest,C+ vs A+,0.02146,-0.02773,0.07345,False,False
+USME,XGBoost,B+ vs A+,0.01857,-0.09542,0.14237,False,False
+USME,XGBoost,C+ vs A+,-0.03523,-0.14825,0.06735,False,False

@@ -1,0 +1,11 @@
+﻿estacion,modelo,vs,mejora_MAE,IC95_inf,IC95_sup,sig_favor,sig_contra
+CIUDAD BOLIVAR,SARIMAX,+incendios ciudad vs sin,-0.02209,-0.11631,0.05966,False,False
+CIUDAD BOLIVAR,SARIMAX,+incendios 10km vs sin,0.01595,-0.07571,0.09894,False,False
+KENNEDY,SARIMAX,+incendios ciudad vs sin,0.01444,-0.13253,0.16492,False,False
+KENNEDY,SARIMAX,+incendios 10km vs sin,-0.1767,-0.36592,-0.024,False,True
+SAN CRISTOBAL,SARIMAX,+incendios ciudad vs sin,-0.00301,-0.08159,0.06988,False,False
+SAN CRISTOBAL,SARIMAX,+incendios 10km vs sin,0.00401,-0.04597,0.04403,False,False
+TUNAL,SARIMAX,+incendios ciudad vs sin,0.03135,-0.0434,0.09596,False,False
+TUNAL,SARIMAX,+incendios 10km vs sin,-0.06352,-0.14796,0.00385,False,False
+USME,SARIMAX,+incendios ciudad vs sin,-0.10253,-0.21128,-0.00812,False,True
+USME,SARIMAX,+incendios 10km vs sin,-0.0824,-0.22601,0.02368,False,False
